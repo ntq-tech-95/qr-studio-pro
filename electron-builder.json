@@ -26,10 +26,10 @@
     ]
   },
   "portable": {
-    "artifactName": "${productName}-${version}-Portable-${arch}.${ext}"
+    "artifactName": "QR-Studio-Pro-${version}-Portable-${arch}.${ext}"
   },
   "nsis": {
-    "artifactName": "${productName}-${version}-Setup-${arch}.${ext}",
+    "artifactName": "QR-Studio-Pro-${version}-Setup-${arch}.${ext}",
     "oneClick": false,
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,

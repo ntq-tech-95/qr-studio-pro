@@ -25,7 +25,7 @@ export function getDesktopInstallers(): DesktopInstallerOption[] {
       id: 'setup',
       title: 'Bộ cài đặt Windows (Setup .exe)',
       subtitle: `Phiên bản v${APP_VERSION} • Windows 10/11 (64-bit)`,
-      filename: `QR Studio Pro-${APP_VERSION}-Setup-x64.exe`,
+      filename: `QR-Studio-Pro-${APP_VERSION}-Setup-x64.exe`,
       sizeLabel: '~104 MB',
       recommended: true,
       url: setupUrl,
@@ -39,7 +39,7 @@ export function getDesktopInstallers(): DesktopInstallerOption[] {
       id: 'portable',
       title: 'Bản chạy ngay (Portable .exe)',
       subtitle: `Phiên bản v${APP_VERSION} • Không cần cài đặt`,
-      filename: `QR Studio Pro-${APP_VERSION}-Portable-x64.exe`,
+      filename: `QR-Studio-Pro-${APP_VERSION}-Portable-x64.exe`,
       sizeLabel: '~104 MB',
       url: portableUrl,
       highlights: [

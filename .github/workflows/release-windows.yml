@@ -1,0 +1,56 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build production web bundle
+        run: npm run build
+
+      - name: Package Windows NSIS Setup & Portable EXE
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --config electron-builder.json
+
+      - name: Publish GitHub Release with EXE installers
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: QR Studio Pro ${{ github.ref_name }} (NTQ TECH)
+          body: |
+            ## QR Studio Pro ${{ github.ref_name }} — NTQ TECH
+
+            Phần mềm Tạo mã QR, VietQR chuẩn NAPAS 247, Tạo hàng loạt (Excel → ZIP/PDF A4) & Quét đa định dạng (QR, mã vạch 1D/2D, CCCD gắn chip VN, PDF, Điểm danh xuất Excel) — hoạt động 100% Offline, tuân thủ pháp luật Việt Nam.
+
+            ### Chọn bản tải phù hợp cho Windows 10/11 (64-bit):
+            - **Bộ cài đặt đầy đủ (Khuyên dùng):** `QR-Studio-Pro-1.0.0-Setup-x64.exe`
+            - **Bản chạy ngay không cần cài (Portable):** `QR-Studio-Pro-1.0.0-Portable-x64.exe`
+
+            > **Lưu ý Windows SmartScreen:** Vì phần mềm chưa ký chứng thư số thương mại, nếu Windows hiển thị cảnh báo khi chạy lần đầu, hãy nhấn **More info** → **Run anyway**.
+          files: |
+            release/QR-Studio-Pro-*-Setup-x64.exe
+            release/QR-Studio-Pro-*-Portable-x64.exe
