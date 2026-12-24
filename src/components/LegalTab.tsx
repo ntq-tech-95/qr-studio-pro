@@ -216,7 +216,7 @@ export function LegalTab({
               <div className="rounded-xl bg-sky-50/70 border border-sky-200/80 p-4 space-y-1">
                 <div className="font-bold text-sky-900">Minh bạch quyền Camera</div>
                 <p className="text-sky-800">
-                  Webcam chỉ kích hoạt khi bạn chủ động bấm <strong>Bật Camera quét</strong>. Khung hình chỉ đọc trực tiếp trong bộ nhớ RAM và hủy ngay lập tức.
+                  Camera chỉ bật khi bạn mở mục <strong>Quét mã QR</strong> và tự tắt ngay khi rời mục này. Khung hình chỉ đọc tức thời trong RAM và hủy ngay lập tức.
                 </p>
               </div>
               <div className="rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-4 space-y-1">

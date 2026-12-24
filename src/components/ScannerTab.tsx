@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Download,
   RefreshCw,
+  SwitchCamera,
   ClipboardCheck,
   FileSpreadsheet,
   Trash2,
@@ -24,6 +25,7 @@ import {
 import type { HistoryItem, ParsedQRResult } from '../types/qr';
 import { CATEGORY_LABELS, parseQRContent } from '../utils/qrPayload';
 import {
+  buildCameraConstraints,
   decodeImageData,
   decodeQRFromImageSource,
   loadFileAsImage,
@@ -59,10 +61,12 @@ export function ScannerTab({
 }: ScannerTabProps) {
   const [scanMode, setScanMode] = useState<ScanMode>('camera');
 
-  // Camera state
+  // Camera state — empty selectedDeviceId defaults to rear camera ('environment') on mobile
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [mirror, setMirror] = useState(false);
   const [continuous, setContinuous] = useState(true);
@@ -93,6 +97,8 @@ export function ScannerTab({
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const startRequestIdRef = useRef(0);
+  const userStoppedRef = useRef(false);
   const lastScannedRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scanModeRef = useRef<ScanMode>(scanMode);
@@ -165,6 +171,7 @@ export function ScannerTab({
   );
 
   const stopCamera = useCallback(() => {
+    startRequestIdRef.current++;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -176,35 +183,26 @@ export function ScannerTab({
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    setCameraStarting(false);
     setCameraActive(false);
   }, []);
 
-  // Load camera list
+  // Load camera list WITHOUT overriding selectedDeviceId (so mobile always defaults to rear camera!)
   const refreshCameras = useCallback(async () => {
     try {
       if (!navigator.mediaDevices?.enumerateDevices) return;
       const all = await navigator.mediaDevices.enumerateDevices();
       const cams = all.filter((d) => d.kind === 'videoinput');
       setDevices(cams);
-      if (cams.length > 0 && !selectedDeviceId) {
-        setSelectedDeviceId(cams[0].deviceId);
-      }
     } catch {
       // ignore
     }
-  }, [selectedDeviceId]);
+  }, []);
 
   useEffect(() => {
     refreshCameras();
     return () => stopCamera();
   }, [refreshCameras, stopCamera]);
-
-  // Stop camera only if switching to image tab
-  useEffect(() => {
-    if (scanMode === 'image') {
-      stopCamera();
-    }
-  }, [scanMode, stopCamera]);
 
   const drawOverlayBox = (box: QRScanBox | undefined, width: number, height: number) => {
     const overlay = overlayCanvasRef.current;
@@ -231,91 +229,152 @@ export function ScannerTab({
     ctx.stroke();
   };
 
-  const startCamera = async () => {
-    setCameraError(null);
-    stopCamera();
+  const startCamera = useCallback(
+    async (override?: {
+      deviceId?: string;
+      facing?: 'environment' | 'user';
+    }) => {
+      setCameraError(null);
+      userStoppedRef.current = false;
+      stopCamera();
+      const requestId = ++startRequestIdRef.current;
 
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError(
-        'Trình duyệt không hỗ trợ truy cập Camera (cần chạy trên localhost, HTTPS hoặc ứng dụng Desktop).'
-      );
-      return;
-    }
-
-    try {
-      const constraints: MediaStreamConstraints = {
-        video: selectedDeviceId
-          ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-          : { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      };
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      streamRef.current = stream;
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError(
+          'Trình duyệt không hỗ trợ truy cập Camera (cần chạy trên localhost, HTTPS hoặc ứng dụng Desktop).'
+        );
+        return;
       }
-      setCameraActive(true);
-      await refreshCameras();
 
-      let frameCounter = 0;
-      const tick = () => {
-        const video = videoRef.current;
-        const canvas = scanCanvasRef.current;
-        if (!video || !canvas || !streamRef.current) return;
+      const effectiveDeviceId =
+        override?.deviceId !== undefined ? override.deviceId : selectedDeviceId;
+      const effectiveFacing = override?.facing ?? facingMode;
 
-        if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          if (ctx) {
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            // Run fast jsQR every frame + full ZXing 1D/2D multi-format every 3rd frame for smooth 60fps video
-            const runMulti = frameCounter % 3 === 0;
-            frameCounter++;
-            const found = decodeImageData(imgData, 'attemptBoth', runMulti);
-            drawOverlayBox(found?.location, canvas.width, canvas.height);
+      setCameraStarting(true);
+      try {
+        const constraints = buildCameraConstraints({
+          selectedDeviceId: effectiveDeviceId,
+          facingMode: effectiveFacing,
+          devices,
+        });
 
-            if (found && found.data) {
-              const now = Date.now();
-              const isDuplicateBurst =
-                found.data === lastScannedRef.current.text &&
-                now - lastScannedRef.current.at < 2500;
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: effectiveFacing },
+            audio: false,
+          });
+        }
 
-              if (!isDuplicateBurst) {
-                lastScannedRef.current = { text: found.data, at: now };
-                const src =
-                  scanModeRef.current === 'attendance'
-                    ? 'Điểm danh Webcam'
-                    : 'Webcam';
-                handleDecoded(found.data, src, found.format);
-                if (!continuous && scanModeRef.current !== 'attendance') {
-                  stopCamera();
-                  return;
+        // Guard against unmount or superseded camera start request (e.g. React StrictMode / fast tab switch)
+        if (requestId !== startRequestIdRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
+        streamRef.current = stream;
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        setCameraStarting(false);
+        setCameraActive(true);
+        await refreshCameras();
+
+        let frameCounter = 0;
+        const tick = () => {
+          const video = videoRef.current;
+          const canvas = scanCanvasRef.current;
+          if (!video || !canvas || !streamRef.current) return;
+
+          if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (ctx) {
+              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const runMulti = frameCounter % 3 === 0;
+              frameCounter++;
+              const found = decodeImageData(imgData, 'attemptBoth', runMulti);
+              drawOverlayBox(found?.location, canvas.width, canvas.height);
+
+              if (found && found.data) {
+                const now = Date.now();
+                const isDuplicateBurst =
+                  found.data === lastScannedRef.current.text &&
+                  now - lastScannedRef.current.at < 2500;
+
+                if (!isDuplicateBurst) {
+                  lastScannedRef.current = { text: found.data, at: now };
+                  const src =
+                    scanModeRef.current === 'attendance'
+                      ? 'Điểm danh Webcam'
+                      : 'Webcam';
+                  handleDecoded(found.data, src, found.format);
+                  if (!continuous && scanModeRef.current !== 'attendance') {
+                    userStoppedRef.current = true;
+                    stopCamera();
+                    return;
+                  }
                 }
               }
             }
           }
-        }
-        rafRef.current = requestAnimationFrame(tick);
-      };
+          rafRef.current = requestAnimationFrame(tick);
+        };
 
-      rafRef.current = requestAnimationFrame(tick);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (/NotAllowed|Permission/i.test(msg)) {
-        setCameraError(
-          'Quyền sử dụng Webcam bị từ chối. Thầy hãy cho phép truy cập Camera trên trình duyệt/hệ thống.'
-        );
-      } else if (/NotFound|DevicesNotFound/i.test(msg)) {
-        setCameraError(
-          'Không tìm thấy Webcam trên thiết bị này. Thầy có thể chuyển sang tab Quét từ ảnh, PDF & Clipboard.'
-        );
-      } else {
-        setCameraError(`Không thể bật Camera (${msg || 'Lỗi thiết bị'}).`);
+        rafRef.current = requestAnimationFrame(tick);
+      } catch (err) {
+        if (requestId !== startRequestIdRef.current) return;
+        setCameraStarting(false);
+        const msg = err instanceof Error ? err.message : '';
+        if (/NotAllowed|Permission/i.test(msg)) {
+          setCameraError(
+            'Quyền sử dụng Camera bị từ chối. Thầy hãy cho phép truy cập Camera trên trình duyệt/điện thoại rồi bấm Bật Camera quét.'
+          );
+        } else if (/NotFound|DevicesNotFound/i.test(msg)) {
+          setCameraError(
+            'Không tìm thấy Camera trên thiết bị này. Thầy có thể chuyển sang tab Ảnh, PDF & Ctrl+V.'
+          );
+        } else {
+          setCameraError(`Không thể bật Camera (${msg || 'Lỗi thiết bị'}).`);
+        }
       }
+    },
+    [continuous, devices, facingMode, handleDecoded, refreshCameras, selectedDeviceId, stopCamera]
+  );
+
+  // Auto-start rear camera immediately when entering Camera / Attendance scan mode
+  useEffect(() => {
+    if (scanMode === 'camera' || scanMode === 'attendance') {
+      if (!streamRef.current && !userStoppedRef.current) {
+        startCamera();
+      }
+    } else {
+      userStoppedRef.current = false;
+      stopCamera();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanMode]);
+
+  const handleToggleFacing = () => {
+    const nextFacing: 'environment' | 'user' =
+      facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(nextFacing);
+    setSelectedDeviceId('');
+    if (cameraActive) {
+      startCamera({ deviceId: '', facing: nextFacing });
+    }
+  };
+
+  const handleSelectCameraDevice = (nextDeviceId: string) => {
+    setSelectedDeviceId(nextDeviceId);
+    if (cameraActive) {
+      startCamera({ deviceId: nextDeviceId, facing: facingMode });
     }
   };
 
@@ -567,20 +626,31 @@ export function ScannerTab({
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <select
                     value={selectedDeviceId}
-                    onChange={(e) => setSelectedDeviceId(e.target.value)}
-                    disabled={cameraActive}
-                    className="min-w-0 flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl disabled:opacity-60"
+                    onChange={(e) => handleSelectCameraDevice(e.target.value)}
+                    className="min-w-0 flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
                   >
-                    {devices.length === 0 ? (
-                      <option value="">Camera mặc định</option>
-                    ) : (
-                      devices.map((d, i) => (
-                        <option key={d.deviceId || i} value={d.deviceId}>
-                          {d.label || `Camera #${i + 1}`}
-                        </option>
-                      ))
-                    )}
+                    <option value="">
+                      {facingMode === 'environment'
+                        ? 'Camera sau (Ưu tiên tự động)'
+                        : 'Camera trước (Tự động)'}
+                    </option>
+                    {devices.map((d, i) => (
+                      <option key={d.deviceId || i} value={d.deviceId}>
+                        {d.label || `Camera #${i + 1}`}
+                      </option>
+                    ))}
                   </select>
+                  <button
+                    type="button"
+                    onClick={handleToggleFacing}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer"
+                    title="Đổi nhanh giữa Camera sau và Camera trước"
+                  >
+                    <SwitchCamera className="w-3.5 h-3.5 text-indigo-600" />
+                    <span className="hidden min-[380px]:inline">
+                      {facingMode === 'environment' ? 'Cam sau' : 'Cam trước'}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={refreshCameras}
@@ -594,7 +664,7 @@ export function ScannerTab({
                 {!cameraActive ? (
                   <button
                     type="button"
-                    onClick={startCamera}
+                    onClick={() => startCamera()}
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs shrink-0 cursor-pointer"
                   >
                     <Camera className="w-4 h-4" />
@@ -605,7 +675,10 @@ export function ScannerTab({
                 ) : (
                   <button
                     type="button"
-                    onClick={stopCamera}
+                    onClick={() => {
+                      userStoppedRef.current = true;
+                      stopCamera();
+                    }}
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs shrink-0 cursor-pointer"
                   >
                     <CameraOff className="w-4 h-4" />
@@ -637,6 +710,18 @@ export function ScannerTab({
                     <div className="relative w-56 h-56 sm:w-64 sm:h-64 rounded-2xl border-2 border-white/40 shadow-[0_0_0_9999px_rgba(15,23,42,0.35)]">
                       <div className="absolute left-2 right-2 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399] animate-scan-line" />
                     </div>
+                  </div>
+                ) : cameraStarting ? (
+                  <div className="text-center px-6 py-10 space-y-3">
+                    <div className="w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-300 flex items-center justify-center mx-auto">
+                      <Loader2 className="w-7 h-7 animate-spin" />
+                    </div>
+                    <p className="text-sm font-semibold text-white">
+                      Đang tự động bật Camera...
+                    </p>
+                    <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                      Đưa mã QR hoặc mã vạch vào khung hình để quét ngay.
+                    </p>
                   </div>
                 ) : (
                   <div className="text-center px-6 py-10 space-y-3">

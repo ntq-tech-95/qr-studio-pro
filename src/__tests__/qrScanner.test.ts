@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_QR_STYLE } from '../types/qr';
 import { generateQRMatrix } from '../utils/qrRenderer';
-import { decodeImageData } from '../utils/qrScanner';
+import {
+  buildCameraConstraints,
+  decodeImageData,
+  findPreferredCameraId,
+} from '../utils/qrScanner';
 import { buildVietQRPayload, parseVietQR } from '../utils/vietqr';
 
 /**
@@ -114,5 +118,34 @@ describe('QR Scanner End-to-End Decode', () => {
     expect(result).not.toBeNull();
     expect(result?.data).toBe('NTQ1');
     expect(result?.format).toBe('Code 39');
+  });
+
+  it('prioritizes rear (environment) camera on mobile devices instead of front camera[0]', () => {
+    const mobileDevices = [
+      { deviceId: 'front-1', label: 'camera2 1, facing front' },
+      { deviceId: 'back-0', label: 'camera2 0, facing back' },
+    ];
+    expect(findPreferredCameraId(mobileDevices, 'environment')).toBe('back-0');
+    expect(findPreferredCameraId(mobileDevices, 'user')).toBe('front-1');
+
+    // Before permission grant (empty labels), uses facingMode: { ideal: 'environment' }
+    const noLabelConstraints = buildCameraConstraints({
+      selectedDeviceId: '',
+      facingMode: 'environment',
+      devices: [{ deviceId: 'front-1', label: '' }],
+    });
+    expect((noLabelConstraints.video as MediaTrackConstraints).facingMode).toEqual({
+      ideal: 'environment',
+    });
+
+    // After permission grant (with labels), picks explicit rear camera deviceId
+    const withLabelConstraints = buildCameraConstraints({
+      selectedDeviceId: '',
+      facingMode: 'environment',
+      devices: mobileDevices,
+    });
+    expect((withLabelConstraints.video as MediaTrackConstraints).deviceId).toEqual({
+      exact: 'back-0',
+    });
   });
 });

@@ -47,13 +47,13 @@ jobs:
             Phần mềm Tạo mã QR, VietQR chuẩn NAPAS 247, Tạo hàng loạt (Excel → ZIP/PDF A4) & Quét đa định dạng (QR, mã vạch 1D/2D, CCCD gắn chip VN, PDF, Điểm danh xuất Excel) — hoạt động 100% Offline, tuân thủ pháp luật Việt Nam.
 
             ### Điểm mới ở phiên bản ${{ github.ref_name }}:
-            - Cân đối hoàn chỉnh bảng màu Chế độ Sáng / Tối (khắc phục hoàn toàn lỗi nền sáng ở thanh bên và thẻ NĐ 13).
-            - Bổ sung nút **Tự động kiểm tra & cập nhật phiên bản mới** (hỗ trợ tự tải và mở trình cài đặt trực tiếp trên Desktop Windows).
-            - Thu gọn thanh điều hướng gọn gàng trên màn hình laptop.
+            - Tự động bật **Camera sau** ngay khi chọn mục Quét mã QR (và tự tắt hoàn toàn khi rời tab).
+            - Khắc phục lỗi điện thoại mở nhầm camera trước, bổ sung nút **Đổi Camera (Cam sau / Cam trước)** 1 chạm.
+            - Hỗ trợ chuẩn **PWA Standalone toàn màn hình** (ẩn thanh địa chỉ khi cài lên điện thoại) và tự động fit mọi kích thước màn hình (`320px–430px+`).
 
             ### Chọn bản tải phù hợp cho Windows 10/11 (64-bit):
-            - **Bộ cài đặt đầy đủ (Khuyên dùng):** `QR-Studio-Pro-1.1.0-Setup-x64.exe`
-            - **Bản chạy ngay không cần cài (Portable):** `QR-Studio-Pro-1.1.0-Portable-x64.exe`
+            - **Bộ cài đặt đầy đủ (Khuyên dùng):** `QR-Studio-Pro-1.1.1-Setup-x64.exe`
+            - **Bản chạy ngay không cần cài (Portable):** `QR-Studio-Pro-1.1.1-Portable-x64.exe`
 
             > **Lưu ý Windows SmartScreen:** Vì phần mềm chưa ký chứng thư số thương mại, nếu Windows hiển thị cảnh báo khi chạy lần đầu, hãy nhấn **More info** → **Run anyway**.
           files: |

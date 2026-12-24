@@ -400,3 +400,74 @@ export function loadFileAsImage(file: Blob): Promise<{ img: HTMLImageElement; da
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Pick the best rear (environment) or front (user) camera deviceId when labels are available.
+ * Returns null if labels are unavailable so caller can rely on `facingMode: { ideal: ... }`.
+ */
+export function findPreferredCameraId(
+  devices: Array<{ deviceId: string; label?: string }>,
+  facing: 'environment' | 'user'
+): string | null {
+  const withLabels = devices.filter((d) => Boolean(d.deviceId) && Boolean(d.label?.trim()));
+  if (withLabels.length === 0) return null;
+
+  if (facing === 'environment') {
+    const back = withLabels.find(
+      (d) =>
+        /back|rear|environment|sau|world|main/i.test(d.label || '') &&
+        !/front|user|selfie|trước/i.test(d.label || '')
+    );
+    return back ? back.deviceId : null;
+  }
+
+  const front = withLabels.find((d) => /front|user|selfie|trước/i.test(d.label || ''));
+  return front ? front.deviceId : null;
+}
+
+/**
+ * Build optimal MediaStreamConstraints prioritizing the rear camera (`environment`) on phones
+ * while seamlessly falling back to any webcam on desktop PCs.
+ */
+export function buildCameraConstraints(options: {
+  selectedDeviceId: string;
+  facingMode: 'environment' | 'user';
+  devices?: Array<{ deviceId: string; label?: string }>;
+}): MediaStreamConstraints {
+  const { selectedDeviceId, facingMode, devices = [] } = options;
+
+  if (selectedDeviceId) {
+    return {
+      video: {
+        deviceId: { exact: selectedDeviceId },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
+      audio: false,
+    };
+  }
+
+  // If browser already exposed device labels (after permission), match rear/front lens explicitly
+  const matchedId = findPreferredCameraId(devices, facingMode);
+  if (matchedId) {
+    return {
+      video: {
+        deviceId: { exact: matchedId },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
+      audio: false,
+    };
+  }
+
+  // Otherwise rely on facingMode ideal ('environment' prefers back camera on mobile, falls back to PC webcam)
+  return {
+    video: {
+      facingMode: { ideal: facingMode },
+      width: { ideal: 1280 },
+      height: { ideal: 720 },
+    },
+    audio: false,
+  };
+}
+
