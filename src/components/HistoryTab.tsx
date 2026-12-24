@@ -173,26 +173,26 @@ export function HistoryTab({
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-3 gap-3.5">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-          <div className="text-xs text-slate-500">Tổng bản ghi</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.total}</div>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3.5">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 min-w-0">
+          <div className="text-[11px] sm:text-xs text-slate-500 truncate">Tổng bản ghi</div>
+          <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{stats.total}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
-            <QrCode className="w-3.5 h-3.5 text-indigo-600" />
-            Đã tạo mã
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 min-w-0">
+          <div className="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1 truncate">
+            <QrCode className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span className="truncate">Đã tạo mã</span>
           </div>
-          <div className="text-2xl font-bold text-indigo-600 mt-1">
+          <div className="text-xl sm:text-2xl font-bold text-indigo-600 mt-1">
             {stats.generated}
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
-            <ScanLine className="w-3.5 h-3.5 text-emerald-600" />
-            Đã quét mã
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 min-w-0">
+          <div className="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1 truncate">
+            <ScanLine className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="truncate">Đã quét mã</span>
           </div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">
+          <div className="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">
             {stats.scanned}
           </div>
         </div>

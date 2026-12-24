@@ -563,13 +563,13 @@ export function ScannerTab({
               )}
 
               {/* Camera Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 flex-1 min-w-0">
                   <select
                     value={selectedDeviceId}
                     onChange={(e) => setSelectedDeviceId(e.target.value)}
                     disabled={cameraActive}
-                    className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl disabled:opacity-60"
+                    className="min-w-0 flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl disabled:opacity-60"
                   >
                     {devices.length === 0 ? (
                       <option value="">Camera mặc định</option>
@@ -584,7 +584,7 @@ export function ScannerTab({
                   <button
                     type="button"
                     onClick={refreshCameras}
-                    className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                    className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 shrink-0 cursor-pointer"
                     title="Làm mới danh sách camera"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -595,7 +595,7 @@ export function ScannerTab({
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs shrink-0 cursor-pointer"
                   >
                     <Camera className="w-4 h-4" />
                     {scanMode === 'attendance'
@@ -606,7 +606,7 @@ export function ScannerTab({
                   <button
                     type="button"
                     onClick={stopCamera}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs shrink-0 cursor-pointer"
                   >
                     <CameraOff className="w-4 h-4" />
                     Tắt Camera

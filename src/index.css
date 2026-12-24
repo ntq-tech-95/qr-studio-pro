@@ -8,8 +8,29 @@
     height: 100%;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
+  }
+
+  /* Safe-area support for Standalone PWA on notched phones (iPhone/Android) */
+  .safe-top {
+    padding-top: max(0.625rem, env(safe-area-inset-top));
+  }
+
+  .safe-bottom {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  .safe-x {
+    padding-left: max(0.875rem, env(safe-area-inset-left));
+    padding-right: max(0.875rem, env(safe-area-inset-right));
   }
 
   /* Sleek modern scrollbars */
@@ -35,6 +56,10 @@
 /* ============================================================================
    Balanced Dark Mode Palette (Deep Slate-Navy + High-Contrast Semantic Tints)
    ============================================================================ */
+html.dark {
+  color-scheme: dark;
+}
+
 html.dark body {
   background-color: #0b1120;
   color: #e2e8f0;

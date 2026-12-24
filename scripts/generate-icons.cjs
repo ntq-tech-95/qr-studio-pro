@@ -192,7 +192,9 @@ function buildICO(pngEntries) {
 }
 
 const outDir = path.join(__dirname, '..', 'build');
+const publicIconsDir = path.join(__dirname, '..', 'public', 'icons');
 fs.mkdirSync(outDir, { recursive: true });
+fs.mkdirSync(publicIconsDir, { recursive: true });
 
 const sizes = [16, 32, 48, 64, 128, 256];
 const entries = sizes.map((size) => {
@@ -208,4 +210,17 @@ fs.writeFileSync(path.join(outDir, 'icon.png'), png256);
 const ico = buildICO(entries);
 fs.writeFileSync(path.join(outDir, 'icon.ico'), ico);
 
-console.log(`Generated build/icon.png (${png256.length} bytes) and build/icon.ico (${ico.length} bytes)`);
+// Save PWA standalone icons (180 Apple Touch, 192 & 512 Android/Chrome/Edge WebAPK)
+const pwaSpecs = [
+  { size: 180, name: 'apple-touch-icon.png' },
+  { size: 192, name: 'icon-192.png' },
+  { size: 512, name: 'icon-512.png' },
+];
+for (const spec of pwaSpecs) {
+  const png = encodePNG(spec.size, spec.size, renderIconRGBA(spec.size));
+  fs.writeFileSync(path.join(publicIconsDir, spec.name), png);
+}
+
+console.log(
+  `Generated build/icon.png (${png256.length}B), build/icon.ico (${ico.length}B), and public/icons/ (180, 192, 512)`
+);

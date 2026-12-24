@@ -33,36 +33,42 @@ interface SidebarProps {
 const NAV_ITEMS: Array<{
   id: AppTab;
   label: string;
+  mobileLabel: string;
   desc: string;
   icon: typeof QrCode;
 }> = [
   {
     id: 'generate',
     label: 'Tạo mã QR',
+    mobileLabel: 'Tạo QR',
     desc: 'URL, VietQR, Wi-Fi, vCard...',
     icon: QrCode,
   },
   {
     id: 'batch',
     label: 'Tạo hàng loạt',
+    mobileLabel: 'Hàng loạt',
     desc: 'Excel/CSV → ZIP & PDF A4',
     icon: Layers,
   },
   {
     id: 'scan',
     label: 'Quét mã QR',
+    mobileLabel: 'Quét mã',
     desc: 'QR, 1D/2D, CCCD, PDF',
     icon: ScanLine,
   },
   {
     id: 'history',
     label: 'Lịch sử',
+    mobileLabel: 'Lịch sử',
     desc: 'Tìm kiếm & xuất Excel/CSV',
     icon: History,
   },
   {
     id: 'legal',
     label: 'Pháp lý & Tác giả',
+    mobileLabel: 'Pháp lý',
     desc: 'NTQ TECH • Bảo mật NĐ 13',
     icon: ShieldCheck,
   },
@@ -246,32 +252,32 @@ export function Sidebar({
         </div>
       </aside>
 
-      {/* Mobile / Tablet Top Header */}
-      <header className="lg:hidden bg-white border-b border-slate-200 px-3.5 py-2.5 sticky top-0 z-30">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center text-white">
+      {/* Mobile / Tablet Top Header (Safe-Area & Small-Screen Adaptive) */}
+      <header className="lg:hidden bg-white border-b border-slate-200 safe-top safe-x pb-2.5 sticky top-0 z-30">
+        <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center text-white shrink-0">
               <QrCode className="w-4.5 h-4.5" />
             </div>
-            <div>
-              <span className="font-bold text-slate-900 text-sm block leading-none">
+            <div className="min-w-0">
+              <span className="font-bold text-slate-900 text-sm block leading-none truncate">
                 {APP_NAME}
               </span>
-              <span className="text-[10px] text-indigo-600 font-semibold">
+              <span className="text-[10px] text-indigo-600 font-semibold block truncate mt-0.5">
                 {APP_AUTHOR} • v{APP_VERSION}
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!isElectron && (
               <button
                 type="button"
                 onClick={onOpenDownloadModal}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-xs cursor-pointer whitespace-nowrap"
                 title="Tải bộ cài Windows (.exe)"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Tải .exe</span>
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden min-[360px]:inline">Tải .exe</span>
               </button>
             )}
             <button
@@ -319,7 +325,7 @@ export function Sidebar({
                 }`}
               >
                 <Icon className="w-4 h-4 mb-0.5" />
-                <span className="truncate max-w-full">{item.label}</span>
+                <span className="truncate max-w-full">{item.mobileLabel}</span>
               </button>
             );
           })}

@@ -188,7 +188,7 @@ export default function App() {
         checkingUpdate={checkingUpdate}
       />
 
-      <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
+      <main className="flex-1 overflow-y-auto safe-x pt-5 safe-bottom sm:px-6 lg:px-8 lg:py-6">
         {activeTab === 'generate' && (
           <GeneratorTab
             style={qrStyle}

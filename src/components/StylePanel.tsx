@@ -198,7 +198,7 @@ export function StylePanel({ style, onChange, compact = false }: StylePanelProps
               className="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all text-left cursor-pointer"
             >
               <span
-                className="w-4 h-4 rounded-full shrink-0 border border-black/10"
+                className="w-4 h-4 rounded-full shrink-0 border border-slate-400/40"
                 style={{ background: p.swatch }}
               />
               <span className="text-xs font-medium text-slate-700 truncate">
@@ -223,7 +223,7 @@ export function StylePanel({ style, onChange, compact = false }: StylePanelProps
           )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 min-w-0">
           <input
             type="text"
             value={templateName}
@@ -231,14 +231,14 @@ export function StylePanel({ style, onChange, compact = false }: StylePanelProps
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleSaveTemplate();
             }}
-            placeholder="Đặt tên mẫu (VD: Logo Trường, Mẫu NTQ TECH)..."
-            className="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500"
+            placeholder="Đặt tên mẫu (VD: Logo NTQ TECH)..."
+            className="min-w-0 flex-1 w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500"
           />
           <button
             type="button"
             disabled={!templateName.trim()}
             onClick={handleSaveTemplate}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 text-white text-xs font-semibold shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 text-white text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Lưu mẫu
@@ -305,50 +305,50 @@ export function StylePanel({ style, onChange, compact = false }: StylePanelProps
           </label>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <label className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+          <label className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2 sm:px-2.5 py-1.5 cursor-pointer min-w-0">
             <input
               type="color"
               value={style.fgColor}
               onChange={(e) => patch({ fgColor: e.target.value })}
-              className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+              className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-slate-500">Màu chấm</div>
-              <div className="text-xs font-mono text-slate-700 uppercase">
+              <div className="text-[11px] text-slate-500 truncate">Màu chấm</div>
+              <div className="text-xs font-mono text-slate-700 uppercase truncate">
                 {style.fgColor}
               </div>
             </div>
           </label>
 
           {style.fgGradientEnabled && (
-            <label className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <label className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2 sm:px-2.5 py-1.5 cursor-pointer min-w-0">
               <input
                 type="color"
                 value={style.fgColor2}
                 onChange={(e) => patch({ fgColor2: e.target.value })}
-                className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
               />
               <div className="min-w-0">
-                <div className="text-[11px] text-slate-500">Màu thứ 2</div>
-                <div className="text-xs font-mono text-slate-700 uppercase">
+                <div className="text-[11px] text-slate-500 truncate">Màu thứ 2</div>
+                <div className="text-xs font-mono text-slate-700 uppercase truncate">
                   {style.fgColor2}
                 </div>
               </div>
             </label>
           )}
 
-          <label className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+          <label className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2 sm:px-2.5 py-1.5 cursor-pointer min-w-0">
             <input
               type="color"
               value={style.bgColor}
               disabled={style.transparentBg}
               onChange={(e) => patch({ bgColor: e.target.value })}
-              className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 disabled:opacity-40"
+              className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 disabled:opacity-40 shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-slate-500">Màu nền</div>
-              <div className="text-xs font-mono text-slate-700 uppercase">
+              <div className="text-[11px] text-slate-500 truncate">Màu nền</div>
+              <div className="text-xs font-mono text-slate-700 uppercase truncate">
                 {style.transparentBg ? 'Trong suốt' : style.bgColor}
               </div>
             </div>

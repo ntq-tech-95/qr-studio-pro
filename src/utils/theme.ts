@@ -20,5 +20,9 @@ export function applyThemeMode(mode: ThemeMode): void {
   }
   if (typeof document !== 'undefined') {
     document.documentElement.classList.toggle('dark', mode === 'dark');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', mode === 'dark' ? '#111b2e' : '#ffffff');
+    }
   }
 }
