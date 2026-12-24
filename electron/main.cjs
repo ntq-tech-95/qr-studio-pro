@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, session, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const https = require('https');
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 
@@ -101,6 +102,79 @@ app.whenReady().then(() => {
       return true;
     } catch {
       return false;
+    }
+  });
+
+  // Safe auto-download & launch Windows installer from official NTQ TECH GitHub Releases
+  ipcMain.handle('updater:downloadAndInstall', async (evt, downloadUrl, filename) => {
+    try {
+      if (
+        typeof downloadUrl !== 'string' ||
+        !/^https:\/\/(github\.com\/ntq-tech-95\/qr-studio-pro\/|objects\.githubusercontent\.com\/|release-assets\.githubusercontent\.com\/)/i.test(
+          downloadUrl
+        )
+      ) {
+        return { ok: false, error: 'Đường dẫn tải cập nhật không thuộc nguồn phát hành chính thức.' };
+      }
+
+      const safeFile = String(filename || 'QR-Studio-Pro-Update.exe').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const destPath = path.join(app.getPath('downloads'), safeFile);
+
+      const downloadWithRedirects = (urlStr, redirectsLeft = 5) =>
+        new Promise((resolve, reject) => {
+          https
+            .get(urlStr, { headers: { 'User-Agent': 'QR-Studio-Pro-Updater' } }, (res) => {
+              if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+                res.resume();
+                if (redirectsLeft <= 0) {
+                  reject(new Error('Quá nhiều lượt chuyển hướng khi tải tệp.'));
+                  return;
+                }
+                downloadWithRedirects(res.headers.location, redirectsLeft - 1)
+                  .then(resolve)
+                  .catch(reject);
+                return;
+              }
+              if (res.statusCode !== 200) {
+                res.resume();
+                reject(new Error(`Máy chủ trả về mã lỗi HTTP ${res.statusCode}`));
+                return;
+              }
+
+              const totalBytes = parseInt(res.headers['content-length'] || '0', 10) || 0;
+              let downloadedBytes = 0;
+              const fileStream = fs.createWriteStream(destPath);
+
+              res.on('data', (chunk) => {
+                downloadedBytes += chunk.length;
+                if (totalBytes > 0) {
+                  const percent = Math.min(100, Math.round((downloadedBytes / totalBytes) * 100));
+                  evt.sender.send('updater:progress', { percent, downloadedBytes, totalBytes });
+                }
+              });
+
+              res.pipe(fileStream);
+              fileStream.on('finish', () => {
+                fileStream.close(() => resolve(destPath));
+              });
+              fileStream.on('error', (err) => {
+                fs.unlink(destPath, () => {});
+                reject(err);
+              });
+            })
+            .on('error', reject);
+        });
+
+      await downloadWithRedirects(downloadUrl);
+      evt.sender.send('updater:progress', { percent: 100, downloadedBytes: 1, totalBytes: 1 });
+      const openErr = await shell.openPath(destPath);
+      if (openErr) {
+        return { ok: false, error: `Đã tải về ${destPath} nhưng không thể tự mở: ${openErr}` };
+      }
+      setTimeout(() => app.quit(), 600);
+      return { ok: true, path: destPath };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Lỗi tải bản cập nhật' };
     }
   });
 

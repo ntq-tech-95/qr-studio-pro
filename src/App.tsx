@@ -20,6 +20,12 @@ import {
   type UrlSafetyReport,
 } from './utils/compliance';
 import { applyThemeMode, loadThemeMode, type ThemeMode } from './utils/theme';
+import {
+  checkForAppUpdates,
+  loadAutoCheckEnabled,
+  saveAutoCheckEnabled,
+  type UpdateCheckResult,
+} from './utils/updater';
 import { Sidebar } from './components/Sidebar';
 import { GeneratorTab } from './components/GeneratorTab';
 import { BatchTab } from './components/BatchTab';
@@ -29,6 +35,7 @@ import { LegalTab } from './components/LegalTab';
 import { ConsentModal } from './components/ConsentModal';
 import { UrlSafetyModal } from './components/UrlSafetyModal';
 import { DownloadDesktopModal } from './components/DownloadDesktopModal';
+import { UpdateModal } from './components/UpdateModal';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('generate');
@@ -39,6 +46,13 @@ export default function App() {
   );
   const [theme, setTheme] = useState<ThemeMode>(() => loadThemeMode());
   const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [autoCheckUpdate, setAutoCheckUpdate] = useState<boolean>(() =>
+    loadAutoCheckEnabled()
+  );
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+
   const [pendingUrlReport, setPendingUrlReport] =
     useState<UrlSafetyReport | null>(null);
   const [initialLoadItem, setInitialLoadItem] = useState<{
@@ -55,6 +69,37 @@ export default function App() {
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  const runUpdateCheck = useCallback(async () => {
+    setCheckingUpdate(true);
+    try {
+      const res = await checkForAppUpdates();
+      setUpdateResult(res);
+    } finally {
+      setCheckingUpdate(false);
+    }
+  }, []);
+
+  // Silent background update check shortly after launch if auto-check is enabled
+  useEffect(() => {
+    if (!autoCheckUpdate) return;
+    const timer = setTimeout(() => {
+      runUpdateCheck();
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [autoCheckUpdate, runUpdateCheck]);
+
+  const handleOpenUpdateModal = useCallback(() => {
+    setShowUpdateModal(true);
+    if (!updateResult) {
+      runUpdateCheck();
+    }
+  }, [updateResult, runUpdateCheck]);
+
+  const handleToggleAutoCheck = useCallback((enabled: boolean) => {
+    setAutoCheckUpdate(enabled);
+    saveAutoCheckEnabled(enabled);
   }, []);
 
   // Sync history from Electron disk file if running as Desktop App
@@ -125,6 +170,8 @@ export default function App() {
     }
   }, []);
 
+  const hasUpdateAvailable = updateResult?.status === 'update-available';
+
   return (
     <div className="min-h-screen lg:h-screen flex flex-col lg:flex-row bg-slate-50 overflow-hidden">
       <Sidebar
@@ -135,6 +182,10 @@ export default function App() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onOpenDownloadModal={() => setShowDownloadModal(true)}
+        onOpenUpdateModal={handleOpenUpdateModal}
+        hasUpdateAvailable={hasUpdateAvailable}
+        latestVersion={updateResult?.latestVersion}
+        checkingUpdate={checkingUpdate}
       />
 
       <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
@@ -179,6 +230,7 @@ export default function App() {
             consent={consent}
             historyCount={history.length}
             onEraseAllLocalData={handleClearHistory}
+            onOpenUpdateModal={handleOpenUpdateModal}
           />
         )}
       </main>
@@ -206,6 +258,19 @@ export default function App() {
       {/* Windows Desktop Installer Download Modal (Web version only) */}
       {!isElectron && showDownloadModal && (
         <DownloadDesktopModal onClose={() => setShowDownloadModal(false)} />
+      )}
+
+      {/* Auto-Update Check & Install Modal */}
+      {showUpdateModal && (
+        <UpdateModal
+          isElectron={isElectron}
+          checking={checkingUpdate}
+          result={updateResult}
+          autoCheckEnabled={autoCheckUpdate}
+          onToggleAutoCheck={handleToggleAutoCheck}
+          onCheckNow={runUpdateCheck}
+          onClose={() => setShowUpdateModal(false)}
+        />
       )}
     </div>
   );

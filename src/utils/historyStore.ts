@@ -14,6 +14,13 @@ declare global {
       openExternal: (url: string) => Promise<void>;
       loadHistory: () => Promise<HistoryItem[] | null>;
       saveHistory: (items: HistoryItem[]) => Promise<boolean>;
+      downloadAndInstallUpdate?: (
+        url: string,
+        filename: string
+      ) => Promise<{ ok: boolean; path?: string; error?: string }>;
+      onUpdateProgress?: (
+        cb: (info: { percent: number; downloadedBytes: number; totalBytes: number }) => void
+      ) => () => void;
     };
   }
 }

@@ -10,6 +10,7 @@ import {
   Sun,
   Moon,
   Download,
+  RefreshCw,
 } from 'lucide-react';
 import type { AppTab } from '../types/qr';
 import type { ThemeMode } from '../utils/theme';
@@ -23,6 +24,10 @@ interface SidebarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenDownloadModal: () => void;
+  onOpenUpdateModal: () => void;
+  hasUpdateAvailable: boolean;
+  latestVersion?: string;
+  checkingUpdate: boolean;
 }
 
 const NAV_ITEMS: Array<{
@@ -40,13 +45,13 @@ const NAV_ITEMS: Array<{
   {
     id: 'batch',
     label: 'Tạo hàng loạt',
-    desc: 'Excel/CSV → ZIP & PDF in ấn',
+    desc: 'Excel/CSV → ZIP & PDF A4',
     icon: Layers,
   },
   {
     id: 'scan',
     label: 'Quét mã QR',
-    desc: 'Webcam, ảnh & Ctrl+V',
+    desc: 'QR, 1D/2D, CCCD, PDF',
     icon: ScanLine,
   },
   {
@@ -71,26 +76,34 @@ export function Sidebar({
   theme,
   onToggleTheme,
   onOpenDownloadModal,
+  onOpenUpdateModal,
+  hasUpdateAvailable,
+  latestVersion,
+  checkingUpdate,
 }: SidebarProps) {
   return (
     <>
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:shrink-0 bg-white border-r border-slate-200/80 h-full">
-        <div className="px-5 py-5 border-b border-slate-100">
+        {/* Brand Header */}
+        <div className="px-4 py-4 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center text-white shadow-sm shadow-indigo-500/25">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center text-white shadow-sm shadow-indigo-500/25 shrink-0">
               <QrCode className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-900 leading-tight">
+            <div className="min-w-0">
+              <h1 className="text-base font-bold tracking-tight text-slate-900 leading-tight truncate">
                 {APP_NAME}
               </h1>
-              <p className="text-xs text-slate-500">Tác giả: <strong className="text-indigo-700">{APP_AUTHOR}</strong></p>
+              <p className="text-xs text-slate-500 truncate">
+                Tác giả: <strong className="text-indigo-600">{APP_AUTHOR}</strong>
+              </p>
             </div>
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+        {/* Compact Navigation — fits comfortably on 720p/768p screens */}
+        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -99,29 +112,29 @@ export function Sidebar({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left transition-all cursor-pointer ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${
                   active
                     ? 'bg-indigo-50 text-indigo-700 shadow-xs ring-1 ring-indigo-200/80'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                     active
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-indigo-600 text-white shadow-xs'
                       : 'bg-slate-100 text-slate-500'
                   }`}
                 >
-                  <Icon className="w-4.5 h-4.5" />
+                  <Icon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold truncate">
+                    <span className="text-[13px] font-semibold truncate">
                       {item.label}
                     </span>
                     {item.id === 'history' && historyCount > 0 && (
                       <span
-                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                           active
                             ? 'bg-indigo-600 text-white'
                             : 'bg-slate-200 text-slate-700'
@@ -131,7 +144,7 @@ export function Sidebar({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                  <p className="text-[11px] text-slate-500 truncate">
                     {item.desc}
                   </p>
                 </div>
@@ -140,45 +153,69 @@ export function Sidebar({
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-100 space-y-2.5">
+        {/* Bottom Utility & Branding Panel */}
+        <div className="p-3.5 border-t border-slate-100 space-y-2">
           {!isElectron && (
             <button
               type="button"
               onClick={onOpenDownloadModal}
-              className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-500 hover:from-indigo-700 hover:to-sky-600 text-white text-xs font-bold shadow-sm shadow-indigo-500/25 transition-all cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-500 hover:from-indigo-700 hover:to-sky-600 text-white text-xs font-bold shadow-sm shadow-indigo-500/20 transition-all cursor-pointer"
             >
               <Download className="w-4 h-4 shrink-0" />
               Tải bộ cài Windows (.exe)
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
+          {/* Compact 2-column quick controls: Theme + Auto-Update */}
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+              title={theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+            >
               {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 text-amber-400" />
+                <Sun className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               ) : (
-                <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
               )}
-              {theme === 'dark' ? 'Chế độ Sáng' : 'Chế độ Tối'}
-            </span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white text-slate-500 border border-slate-200">
-              {theme === 'dark' ? 'Dark' : 'Light'}
-            </span>
-          </button>
+              <span className="truncate">{theme === 'dark' ? 'Sáng' : 'Tối'}</span>
+            </button>
 
-          <div className="rounded-xl bg-gradient-to-br from-slate-50 to-indigo-50/60 border border-slate-200/70 p-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Hoạt động 100% Offline</span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-              Mọi dữ liệu QR, VietQR và lịch sử đều xử lý trực tiếp trên máy, bảo mật tuyệt đối.
-            </p>
+            <button
+              type="button"
+              onClick={onOpenUpdateModal}
+              className={`relative flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                hasUpdateAvailable
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                  : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700'
+              }`}
+              title={
+                hasUpdateAvailable
+                  ? `Có phiên bản mới v${latestVersion}! Bấm để cập nhật`
+                  : 'Kiểm tra phiên bản mới'
+              }
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  checkingUpdate ? 'animate-spin' : ''
+                } ${hasUpdateAvailable ? 'text-white' : 'text-emerald-600'}`}
+              />
+              <span className="truncate">
+                {hasUpdateAvailable ? `Mới v${latestVersion}` : 'Cập nhật'}
+              </span>
+              {hasUpdateAvailable && (
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white" />
+              )}
+            </button>
           </div>
+
+          {/* Sleek Offline Privacy Strip */}
+          <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 flex items-center gap-2 text-[11px] text-slate-600">
+            <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span className="truncate font-medium">100% Offline • Bảo mật cục bộ</span>
+          </div>
+
           <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1.5 font-medium">
               {isElectron ? (
@@ -188,14 +225,15 @@ export function Sidebar({
                 </>
               ) : (
                 <>
-                  <Globe className="w-3.5 h-3.5 text-sky-600" />
+                  <Globe className="w-3.5 h-3.5 text-sky-500" />
                   Phiên bản Web
                 </>
               )}
             </span>
-            <span>v{APP_VERSION}</span>
+            <span className="font-mono">v{APP_VERSION}</span>
           </div>
-          <div className="px-1 pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+
+          <div className="px-1 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
             <span className="font-semibold text-slate-600">{APP_COPYRIGHT}</span>
             <button
               type="button"
@@ -209,15 +247,19 @@ export function Sidebar({
       </aside>
 
       {/* Mobile / Tablet Top Header */}
-      <header className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-30">
-        <div className="flex items-center justify-between gap-3 mb-2.5">
-          <div className="flex items-center gap-2.5">
+      <header className="lg:hidden bg-white border-b border-slate-200 px-3.5 py-2.5 sticky top-0 z-30">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center text-white">
               <QrCode className="w-4.5 h-4.5" />
             </div>
             <div>
-              <span className="font-bold text-slate-900 text-sm block leading-none">{APP_NAME}</span>
-              <span className="text-[10px] text-indigo-600 font-semibold">{APP_AUTHOR}</span>
+              <span className="font-bold text-slate-900 text-sm block leading-none">
+                {APP_NAME}
+              </span>
+              <span className="text-[10px] text-indigo-600 font-semibold">
+                {APP_AUTHOR} • v{APP_VERSION}
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -234,6 +276,21 @@ export function Sidebar({
             )}
             <button
               type="button"
+              onClick={onOpenUpdateModal}
+              className={`relative p-1.5 rounded-lg cursor-pointer ${
+                hasUpdateAvailable
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+              title="Kiểm tra cập nhật"
+            >
+              <RefreshCw className={`w-4 h-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
+              {hasUpdateAvailable && (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={onToggleTheme}
               className="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
               title={theme === 'dark' ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối'}
@@ -244,9 +301,6 @@ export function Sidebar({
                 <Moon className="w-4 h-4 text-indigo-600" />
               )}
             </button>
-            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-              {isElectron ? 'Desktop' : 'Web App'}
-            </span>
           </div>
         </div>
         <div className="grid grid-cols-5 gap-1">

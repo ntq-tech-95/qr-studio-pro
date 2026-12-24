@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Building2,
   QrCode,
+  RefreshCw,
 } from 'lucide-react';
 import {
   APP_AUTHOR,
@@ -26,6 +27,7 @@ interface LegalTabProps {
   consent: LegalConsentRecord | null;
   historyCount: number;
   onEraseAllLocalData: () => void;
+  onOpenUpdateModal: () => void;
 }
 
 type LegalSection = 'terms' | 'privacy' | 'vietqr' | 'licenses';
@@ -34,6 +36,7 @@ export function LegalTab({
   consent,
   historyCount,
   onEraseAllLocalData,
+  onOpenUpdateModal,
 }: LegalTabProps) {
   const [section, setSection] = useState<LegalSection>('terms');
   const [confirmErase, setConfirmErase] = useState(false);
@@ -101,6 +104,14 @@ export function LegalTab({
                 Đã đồng ý lúc: {formatDateTimeVN(consent.acceptedAt)}
               </div>
             )}
+            <button
+              type="button"
+              onClick={onOpenUpdateModal}
+              className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold transition-colors cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Kiểm tra cập nhật
+            </button>
           </div>
         </div>
       </section>
