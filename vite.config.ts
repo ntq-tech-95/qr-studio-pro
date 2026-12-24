@@ -11,8 +11,8 @@ import tailwindcss from '@tailwindcss/vite';
 function serveLocalReleaseInstallers(): Plugin {
   const releaseDir = path.resolve(__dirname, 'release');
   const fileMap: Record<string, string> = {
-    '/downloads/QR-Studio-Pro-1.1.1-Setup-x64.exe': 'QR-Studio-Pro-1.1.1-Setup-x64.exe',
-    '/downloads/QR-Studio-Pro-1.1.1-Portable-x64.exe': 'QR-Studio-Pro-1.1.1-Portable-x64.exe',
+    '/downloads/QR-Studio-Pro-1.1.2-Setup-x64.exe': 'QR-Studio-Pro-1.1.2-Setup-x64.exe',
+    '/downloads/QR-Studio-Pro-1.1.2-Portable-x64.exe': 'QR-Studio-Pro-1.1.2-Portable-x64.exe',
   };
 
   const attachMiddleware = (middlewares: {

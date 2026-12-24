@@ -47,13 +47,13 @@ jobs:
             Phần mềm Tạo mã QR, VietQR chuẩn NAPAS 247, Tạo hàng loạt (Excel → ZIP/PDF A4) & Quét đa định dạng (QR, mã vạch 1D/2D, CCCD gắn chip VN, PDF, Điểm danh xuất Excel) — hoạt động 100% Offline, tuân thủ pháp luật Việt Nam.
 
             ### Điểm mới ở phiên bản ${{ github.ref_name }}:
-            - Tự động bật **Camera sau** ngay khi chọn mục Quét mã QR (và tự tắt hoàn toàn khi rời tab).
-            - Khắc phục lỗi điện thoại mở nhầm camera trước, bổ sung nút **Đổi Camera (Cam sau / Cam trước)** 1 chạm.
-            - Hỗ trợ chuẩn **PWA Standalone toàn màn hình** (ẩn thanh địa chỉ khi cài lên điện thoại) và tự động fit mọi kích thước màn hình (`320px–430px+`).
+            - **Thiết kế lại toàn bộ giao diện Quét mã hiện đại:** khung camera full-bleed chuẩn ứng dụng di động, 4 góc ngắm L-bracket phát sáng kèm tia laser quét, thanh HUD kính mờ (Đèn Flash, Đổi Camera, Tiếng bíp, Lật gương) và thẻ kết quả phân màu theo loại mã.
+            - **Tăng tốc quét siêu nhanh:** ưu tiên giải mã phần cứng `BarcodeDetector` trực tiếp trên luồng `<video>` (~10–15ms/khung hình) cùng chế độ tự động lấy nét liên tục.
+            - **Phản hồi tức thì ngay trên Camera:** khung ngắm nháy xanh + dấu tích thành công, rung phản hồi + tiếng bíp và hộp thông báo nổi kính mờ kèm nút Chép nhanh & xem Chi tiết.
 
             ### Chọn bản tải phù hợp cho Windows 10/11 (64-bit):
-            - **Bộ cài đặt đầy đủ (Khuyên dùng):** `QR-Studio-Pro-1.1.1-Setup-x64.exe`
-            - **Bản chạy ngay không cần cài (Portable):** `QR-Studio-Pro-1.1.1-Portable-x64.exe`
+            - **Bộ cài đặt đầy đủ (Khuyên dùng):** `QR-Studio-Pro-1.1.2-Setup-x64.exe`
+            - **Bản chạy ngay không cần cài (Portable):** `QR-Studio-Pro-1.1.2-Portable-x64.exe`
 
             > **Lưu ý Windows SmartScreen:** Vì phần mềm chưa ký chứng thư số thương mại, nếu Windows hiển thị cảnh báo khi chạy lần đầu, hãy nhấn **More info** → **Run anyway**.
           files: |

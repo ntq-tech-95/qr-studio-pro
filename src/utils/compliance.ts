@@ -1,6 +1,6 @@
 export const APP_AUTHOR = 'NTQ TECH';
 export const APP_NAME = 'QR Studio Pro';
-export const APP_VERSION = '1.1.1';
+export const APP_VERSION = '1.1.2';
 export const APP_COPYRIGHT = '© 2026 NTQ TECH';
 export const LEGAL_POLICY_VERSION = '1.0';
 
