@@ -1,0 +1,11 @@
+node_modules
+release
+dist
+electron
+build
+scripts
+electron-builder.json
+*.exe
+*.zip
+.env
+.env.local

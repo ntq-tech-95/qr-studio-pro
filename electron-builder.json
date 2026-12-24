@@ -1,0 +1,42 @@
+{
+  "appId": "com.ntqtech.qrstudiopro",
+  "productName": "QR Studio Pro",
+  "copyright": "Copyright © 2026 NTQ TECH",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "build/icon.png",
+    "package.json"
+  ],
+  "win": {
+    "icon": "build/icon.ico",
+    "signAndEditExecutable": false,
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "portable": {
+    "artifactName": "${productName}-${version}-Portable-${arch}.${ext}"
+  },
+  "nsis": {
+    "artifactName": "${productName}-${version}-Setup-${arch}.${ext}",
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "installerIcon": "build/icon.ico",
+    "uninstallerIcon": "build/icon.ico",
+    "installerHeaderIcon": "build/icon.ico",
+    "shortcutName": "QR Studio Pro"
+  }
+}

@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_QR_STYLE } from '../types/qr';
+import { generateQRMatrix } from '../utils/qrRenderer';
+import { decodeImageData } from '../utils/qrScanner';
+import { buildVietQRPayload, parseVietQR } from '../utils/vietqr';
+
+/**
+ * Render a QRMatrix into a synthetic RGBA ImageData buffer and decode it with jsQR,
+ * verifying end-to-end encode -> scan -> decode accuracy without needing a real camera.
+ */
+function matrixToRGBA(text: string, scale = 6, margin = 4): ImageData {
+  const matrix = generateQRMatrix(text, DEFAULT_QR_STYLE);
+  const total = (matrix.size + margin * 2) * scale;
+  const data = new Uint8ClampedArray(total * total * 4);
+  data.fill(255); // white background
+
+  for (let r = 0; r < matrix.size; r++) {
+    for (let c = 0; c < matrix.size; c++) {
+      if (!matrix.data[r * matrix.size + c]) continue;
+      for (let dy = 0; dy < scale; dy++) {
+        for (let dx = 0; dx < scale; dx++) {
+          const x = (c + margin) * scale + dx;
+          const y = (r + margin) * scale + dy;
+          const idx = (y * total + x) * 4;
+          data[idx] = 15;
+          data[idx + 1] = 23;
+          data[idx + 2] = 42;
+          data[idx + 3] = 255;
+        }
+      }
+    }
+  }
+
+  return { data, width: total, height: total, colorSpace: 'srgb' } as ImageData;
+}
+
+describe('QR Scanner End-to-End Decode', () => {
+  it('decodes a generated URL QR code accurately', () => {
+    const url = 'https://thpt-nguyen-du.edu.vn/qr-studio-pro';
+    const imgData = matrixToRGBA(url);
+    const decoded = decodeImageData(imgData);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.data).toBe(url);
+    expect(decoded?.location).toBeDefined();
+  });
+
+  it('decodes a generated VietQR code end-to-end back into bank details', () => {
+    const vietqrStr = buildVietQRPayload({
+      bankBin: '970436',
+      accountNumber: '0123456789',
+      accountName: 'THAY QUANG',
+      amount: '500000',
+      description: 'Hoc phi Tin hoc',
+      serviceCode: 'QRIBFTTA',
+      stripDiacritics: true,
+    });
+
+    const imgData = matrixToRGBA(vietqrStr);
+    const scanned = decodeImageData(imgData);
+    expect(scanned?.data).toBe(vietqrStr);
+
+    const parsed = parseVietQR(scanned!.data);
+    expect(parsed?.bankName).toContain('Vietcombank');
+    expect(parsed?.accountNumber).toBe('0123456789');
+    expect(parsed?.amount).toBe('500000');
+    expect(parsed?.crcValid).toBe(true);
+  });
+
+  it('decodes a 1D Code 39 barcode end-to-end via ZXing', () => {
+    // Exact ISO/IEC 16388 9-bit Code 39 encodings (bit=1 -> wide 3x, bit=0 -> narrow 1x, alternating bar/space)
+    const CODE39_BITS: Record<string, number> = {
+      '*': 0x094,
+      N: 0x013,
+      T: 0x016,
+      Q: 0x007,
+      '1': 0x121,
+    };
+    const msg = '*NTQ1*';
+    const bars: boolean[] = [];
+    for (let i = 0; i < 28; i++) bars.push(false); // left quiet zone
+    for (let ci = 0; ci < msg.length; ci++) {
+      const bits = CODE39_BITS[msg[ci]];
+      for (let bitIdx = 8; bitIdx >= 0; bitIdx--) {
+        const isBlack = (8 - bitIdx) % 2 === 0;
+        const isWide = ((bits >> bitIdx) & 1) === 1;
+        const w = isWide ? 3 : 1;
+        for (let k = 0; k < w; k++) bars.push(isBlack);
+      }
+      bars.push(false); // inter-character narrow white gap
+    }
+    for (let i = 0; i < 28; i++) bars.push(false); // right quiet zone
+
+    const scale = 3;
+    const width = bars.length * scale;
+    const height = 100;
+    const data = new Uint8ClampedArray(width * height * 4);
+    data.fill(255);
+    for (let y = 15; y < height - 15; y++) {
+      for (let i = 0; i < bars.length; i++) {
+        if (!bars[i]) continue;
+        for (let dx = 0; dx < scale; dx++) {
+          const x = i * scale + dx;
+          const idx = (y * width + x) * 4;
+          data[idx] = 0;
+          data[idx + 1] = 0;
+          data[idx + 2] = 0;
+          data[idx + 3] = 255;
+        }
+      }
+    }
+
+    const imgData = { data, width, height, colorSpace: 'srgb' } as ImageData;
+    const result = decodeImageData(imgData, 'attemptBoth', true);
+    expect(result).not.toBeNull();
+    expect(result?.data).toBe('NTQ1');
+    expect(result?.format).toBe('Code 39');
+  });
+});

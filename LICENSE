@@ -1,0 +1,19 @@
+Bản quyền © 2026 NTQ TECH. Bảo lưu mọi quyền.
+
+Phần mềm: QR Studio Pro (Tạo & Quét Mã QR Chuyên Nghiệp)
+Tác giả: NTQ TECH
+
+1. Quyền sử dụng:
+   Phần mềm được cung cấp để phục vụ nhu cầu tạo, in ấn và quét mã QR hợp pháp
+   của cá nhân, cơ sở giáo dục và tổ chức tại Việt Nam.
+
+2. Tuân thủ pháp luật:
+   Người sử dụng có trách nhiệm tuân thủ Luật An ninh mạng số 24/2018/QH14,
+   Luật Giao dịch điện tử số 20/2023/QH15, Nghị định 13/2023/NĐ-CP về Bảo vệ
+   dữ liệu cá nhân và các quy định pháp luật hiện hành của nước Cộng hòa
+   Xã hội Chủ nghĩa Việt Nam.
+
+3. Thành phần mã nguồn mở:
+   Phần mềm sử dụng các thư viện mã nguồn mở (React, Vite, Tailwind CSS,
+   Electron, qrcode, jsQR, Lucide, JSZip, jsPDF, SheetJS) theo đúng các giấy
+   phép MIT / Apache-2.0 tương ứng của từng tác giả.
