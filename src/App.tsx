@@ -173,7 +173,7 @@ export default function App() {
   const hasUpdateAvailable = updateResult?.status === 'update-available';
 
   return (
-    <div className="min-h-screen lg:h-screen flex flex-col lg:flex-row bg-slate-50 overflow-hidden">
+    <div className="min-h-dvh lg:h-screen flex flex-col lg:flex-row bg-slate-50 lg:overflow-hidden">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}

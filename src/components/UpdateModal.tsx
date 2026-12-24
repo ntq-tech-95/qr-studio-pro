@@ -86,15 +86,15 @@ export function UpdateModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden"
+        className="bg-white rounded-2xl max-w-lg w-full max-h-[88dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-600 to-sky-500 px-6 py-4 text-white flex items-center justify-between gap-3">
+        <div className="bg-gradient-to-r from-indigo-600 to-sky-500 px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
               <Rocket className="w-5 h-5" />
@@ -119,7 +119,7 @@ export function UpdateModal({
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-4 text-xs">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
           {/* Version comparison strip */}
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">

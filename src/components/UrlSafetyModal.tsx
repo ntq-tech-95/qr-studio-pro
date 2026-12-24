@@ -17,15 +17,15 @@ export function UrlSafetyModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
       onClick={onCancel}
     >
       <div
-        className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden"
+        className="bg-white rounded-2xl max-w-md w-full max-h-[88dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className={`px-5 py-4 flex items-center justify-between ${
+          className={`px-5 py-4 flex items-center justify-between shrink-0 ${
             isBlocked
               ? 'bg-rose-50 border-b border-rose-200'
               : isCaution
@@ -58,7 +58,7 @@ export function UrlSafetyModal({
           </button>
         </div>
 
-        <div className="p-5 space-y-4 text-xs">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
             {report.hostname && (
               <div className="flex items-center justify-between gap-2">
