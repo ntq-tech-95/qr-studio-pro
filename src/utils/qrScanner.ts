@@ -575,3 +575,44 @@ export function buildCameraConstraints(options: {
   };
 }
 
+export interface ScanDedupeState {
+  lockedText: string;
+  lastSeenAt: number;
+}
+
+/**
+ * Prevent repeated scanning of the exact same QR code while it stays in front of the camera.
+ * - While the same code remains visible, it is NEVER re-triggered (even after 10+ seconds).
+ * - Once no code is seen for >= `unlockAfterAbsenceMs` (default 1500ms), the lock resets so
+ *   re-aiming at the same code intentionally will trigger again cleanly.
+ * - Any DIFFERENT code triggers immediately with 0 delay.
+ */
+export function evaluateContinuousScan(
+  state: ScanDedupeState,
+  detectedText: string | null,
+  now: number,
+  unlockAfterAbsenceMs = 1500
+): { accept: boolean; nextState: ScanDedupeState } {
+  if (!detectedText) {
+    if (state.lockedText && now - state.lastSeenAt >= unlockAfterAbsenceMs) {
+      return {
+        accept: false,
+        nextState: { lockedText: '', lastSeenAt: 0 },
+      };
+    }
+    return { accept: false, nextState: state };
+  }
+
+  if (detectedText === state.lockedText) {
+    return {
+      accept: false,
+      nextState: { lockedText: state.lockedText, lastSeenAt: now },
+    };
+  }
+
+  return {
+    accept: true,
+    nextState: { lockedText: detectedText, lastSeenAt: now },
+  };
+}
+

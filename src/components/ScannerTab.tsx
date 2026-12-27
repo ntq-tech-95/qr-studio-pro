@@ -38,9 +38,11 @@ import {
   buildCameraConstraints,
   decodeQRFromImageSource,
   decodeVideoFrameFast,
+  evaluateContinuousScan,
   hasNativeBarcodeDetector,
   loadFileAsImage,
   type QRScanBox,
+  type ScanDedupeState,
 } from '../utils/qrScanner';
 import { playScanBeep } from '../utils/sound';
 import {
@@ -103,7 +105,8 @@ export function ScannerTab({
   const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [mirror, setMirror] = useState(false);
-  const [continuous, setContinuous] = useState(true);
+  const [continuous, setContinuous] = useState(false);
+  const [scanCompleted, setScanCompleted] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [torchSupported, setTorchSupported] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
@@ -141,16 +144,22 @@ export function ScannerTab({
   const toastTimerRef = useRef<number | null>(null);
   const flashTimerRef = useRef<number | null>(null);
   const resultCardRef = useRef<HTMLDivElement>(null);
+  const cameraStageRef = useRef<HTMLDivElement>(null);
   const startRequestIdRef = useRef(0);
   const userStoppedRef = useRef(false);
-  const lastScannedRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
+  const dedupeScanStateRef = useRef<ScanDedupeState>({ lockedText: '', lastSeenAt: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scanModeRef = useRef<ScanMode>(scanMode);
+  const continuousRef = useRef<boolean>(continuous);
   const dedupeRef = useRef<boolean>(dedupeAttendance);
 
   useEffect(() => {
     scanModeRef.current = scanMode;
   }, [scanMode]);
+
+  useEffect(() => {
+    continuousRef.current = continuous;
+  }, [continuous]);
 
   useEffect(() => {
     dedupeRef.current = dedupeAttendance;
@@ -300,6 +309,8 @@ export function ScannerTab({
       facing?: 'environment' | 'user';
     }) => {
       setCameraError(null);
+      setScanCompleted(false);
+      dedupeScanStateRef.current = { lockedText: '', lastSeenAt: 0 };
       userStoppedRef.current = false;
       stopCamera();
       const requestId = ++startRequestIdRef.current;
@@ -389,24 +400,36 @@ export function ScannerTab({
                 drawOverlayBox(found?.location, boxWidth, boxHeight);
               }
 
-              if (found && found.data) {
-                const now = Date.now();
-                const isDuplicateBurst =
-                  found.data === lastScannedRef.current.text &&
-                  now - lastScannedRef.current.at < 2500;
+              const now = Date.now();
+              const evaluated = evaluateContinuousScan(
+                dedupeScanStateRef.current,
+                found?.data || null,
+                now
+              );
+              dedupeScanStateRef.current = evaluated.nextState;
 
-                if (!isDuplicateBurst) {
-                  lastScannedRef.current = { text: found.data, at: now };
-                  const src =
-                    scanModeRef.current === 'attendance'
-                      ? 'Điểm danh Webcam'
-                      : 'Webcam';
-                  handleDecoded(found.data, src, found.format);
-                  if (!continuous && scanModeRef.current !== 'attendance') {
-                    userStoppedRef.current = true;
-                    stopCamera();
-                    return;
+              if (evaluated.accept && found && found.data) {
+                const isSingleScanStop =
+                  !continuousRef.current && scanModeRef.current !== 'attendance';
+                const src =
+                  scanModeRef.current === 'attendance'
+                    ? 'Điểm danh Webcam'
+                    : 'Webcam';
+                handleDecoded(found.data, src, found.format);
+                if (isSingleScanStop) {
+                  setScanCompleted(true);
+                  setCameraToast(null);
+                  userStoppedRef.current = true;
+                  stopCamera();
+                  if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+                    window.setTimeout(() => {
+                      resultCardRef.current?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest',
+                      });
+                    }, 180);
                   }
+                  return;
                 }
               }
             } catch {
@@ -438,17 +461,20 @@ export function ScannerTab({
         }
       }
     },
-    [continuous, devices, facingMode, handleDecoded, refreshCameras, selectedDeviceId, stopCamera]
+    [devices, facingMode, handleDecoded, refreshCameras, selectedDeviceId, stopCamera]
   );
 
-  // Auto-start rear camera immediately when entering Camera / Attendance mode
+  // Auto-start rear camera immediately when entering or switching to Camera / Attendance mode
   useEffect(() => {
     if (scanMode === 'camera' || scanMode === 'attendance') {
-      if (!streamRef.current && !userStoppedRef.current) {
+      userStoppedRef.current = false;
+      setScanCompleted(false);
+      if (!streamRef.current) {
         startCamera();
       }
     } else {
       userStoppedRef.current = false;
+      setScanCompleted(false);
       stopCamera();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -487,6 +513,11 @@ export function ScannerTab({
 
   const scrollToResultCard = () => {
     resultCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleScanNextCode = () => {
+    cameraStageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    startCamera();
   };
 
   const processFiles = useCallback(
@@ -752,7 +783,10 @@ export function ScannerTab({
               )}
 
               {/* Pro Full-Bleed Camera Stage */}
-              <div className="relative aspect-square sm:aspect-[16/10] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center ring-1 ring-slate-900/20 shadow-inner">
+              <div
+                ref={cameraStageRef}
+                className="relative aspect-square sm:aspect-[16/10] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center ring-1 ring-slate-900/20 shadow-inner"
+              >
                 <video
                   ref={videoRef}
                   playsInline
@@ -927,6 +961,41 @@ export function ScannerTab({
                     <p className="text-xs text-slate-400 max-w-xs mx-auto">
                       Sẵn sàng quét tức thì mã QR, VietQR, CCCD & mã vạch 1D/2D.
                     </p>
+                  </div>
+                ) : scanCompleted && latestResult ? (
+                  <div className="text-center px-6 py-8 space-y-3.5">
+                    <div className="w-16 h-16 rounded-3xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
+                      <CheckCircle2 className="w-9 h-9" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm sm:text-base font-bold text-white">
+                        Đã quét thành công!
+                      </p>
+                      <p className="text-xs text-emerald-200 max-w-xs mx-auto truncate">
+                        {latestResult.summary}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Camera đã tự động dừng để tránh quét lặp lại.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleScanNextCode}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 hover:from-indigo-500 hover:to-sky-400 text-white text-xs font-bold shadow-lg shadow-indigo-500/30 cursor-pointer"
+                      >
+                        <Camera className="w-4 h-4" />
+                        Quét mã tiếp theo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={scrollToResultCard}
+                        className="inline-flex items-center gap-1 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold cursor-pointer"
+                      >
+                        Xem kết quả
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="text-center px-6 py-10 space-y-3.5">
@@ -1382,15 +1451,26 @@ export function ScannerTab({
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onReuseInGenerator(latestResult.raw, latestResult.summary)
-                      }
-                      className="w-full py-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-xs font-semibold text-slate-700 cursor-pointer"
-                    >
-                      Tạo lại mã QR đẹp hơn từ dữ liệu này →
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onReuseInGenerator(latestResult.raw, latestResult.summary)
+                        }
+                        className="w-full py-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-xs font-semibold text-slate-700 cursor-pointer"
+                      >
+                        Tạo lại mã QR đẹp hơn từ dữ liệu này →
+                      </button>
+
+                      {scanMode === 'camera' && !cameraActive && (
+                        <button
+                          type="button"
+                          onClick={handleScanNextCode}
+                          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-500 hover:from-indigo-700 hover:to-sky-600 text-white text-xs font-bold shadow-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Camera className="w-4 h-4" />
+                          Quét mã tiếp theo
+                        </button>
+                      )}
                   </>
                 ) : (
                   <div className="py-10 text-center space-y-3">

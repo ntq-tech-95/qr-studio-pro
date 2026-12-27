@@ -1,5 +1,5 @@
 // QR Studio Pro — NTQ TECH Offline PWA Service Worker
-const CACHE_NAME = 'qr-studio-pro-pwa-v1.1.2';
+const CACHE_NAME = 'qr-studio-pro-pwa-v1.1.3';
 const CORE_ASSETS = [
   '/',
   '/index.html',

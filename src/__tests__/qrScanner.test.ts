@@ -4,6 +4,7 @@ import { generateQRMatrix } from '../utils/qrRenderer';
 import {
   buildCameraConstraints,
   decodeImageData,
+  evaluateContinuousScan,
   findPreferredCameraId,
 } from '../utils/qrScanner';
 import { buildVietQRPayload, parseVietQR } from '../utils/vietqr';
@@ -147,5 +148,49 @@ describe('QR Scanner End-to-End Decode', () => {
     expect((withLabelConstraints.video as MediaTrackConstraints).deviceId).toEqual({
       exact: 'back-0',
     });
+  });
+
+  it('prevents re-scanning the same QR code while held in view and unlocks only after leaving frame', () => {
+    let state = { lockedText: '', lastSeenAt: 0 };
+
+    // 1. First detection -> accepted
+    const r1 = evaluateContinuousScan(state, 'https://zaloapp.com/qr/g/test', 1000);
+    expect(r1.accept).toBe(true);
+    state = r1.nextState;
+
+    // 2. Same code still in front of camera 1s, 4s, 8s later -> suppressed every time (NO spam loop!)
+    const r2 = evaluateContinuousScan(state, 'https://zaloapp.com/qr/g/test', 2000);
+    expect(r2.accept).toBe(false);
+    state = r2.nextState;
+
+    const r3 = evaluateContinuousScan(state, 'https://zaloapp.com/qr/g/test', 5000);
+    expect(r3.accept).toBe(false);
+    state = r3.nextState;
+
+    const r4 = evaluateContinuousScan(state, 'https://zaloapp.com/qr/g/test', 9000);
+    expect(r4.accept).toBe(false);
+    state = r4.nextState;
+
+    // 3. Brief empty frame (500ms) -> stays locked so flickering doesn't double-scan
+    const rEmptyShort = evaluateContinuousScan(state, null, 9500);
+    expect(rEmptyShort.accept).toBe(false);
+    state = rEmptyShort.nextState;
+    const rStillLocked = evaluateContinuousScan(state, 'https://zaloapp.com/qr/g/test', 9600);
+    expect(rStillLocked.accept).toBe(false);
+    state = rStillLocked.nextState;
+
+    // 4. Different QR code appears -> accepted immediately with 0 delay!
+    const rNew = evaluateContinuousScan(state, 'https://ntqtech.vn/new', 9700);
+    expect(rNew.accept).toBe(true);
+    state = rNew.nextState;
+
+    // 5. Move camera away for >= 1500ms -> unlocks cleanly so re-aiming at same code works
+    const rAway = evaluateContinuousScan(state, null, 11300);
+    expect(rAway.accept).toBe(false);
+    state = rAway.nextState;
+    expect(state.lockedText).toBe('');
+
+    const rReaim = evaluateContinuousScan(state, 'https://ntqtech.vn/new', 11400);
+    expect(rReaim.accept).toBe(true);
   });
 });
